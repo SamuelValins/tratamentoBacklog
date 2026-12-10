@@ -1,12 +1,7 @@
 const { app } = require('@azure/functions');
-const { TableClient, AzureSASCredential } = require('@azure/data-tables');
+const { TableClient } = require('@azure/data-tables');
 
-// Configurações manuais para o teste com SAS Token
-const accountName = "dashboardclarobrasil";
 const tableName = "ContratosRetirada";
-
-// Cole aqui o seu Token SAS que você copiou (começando com ?sv=...)
-const sasToken = "?sv=2024-11-04&ss=bfqt&srt=sco&sp=rwdlacupiytfx&se=2049-03-13T00:48:06Z&st=2026-03-12T16:33:06Z&spr=https&sig=%2Be5p6vRDQh2ObBQ74z55EC1sJHEymiTAcg%2BpZqAfdaw%3D"; 
 
 const SENHA_GERENCIAL_PADRAO = "ClaroGerente2026";
 
@@ -27,9 +22,12 @@ app.http('importarContratos', {
                 return { status: 400, json: { error: "Fila de contratos vazia ou inválida." } };
             }
 
-            // Instancia o cliente da Tabela com o SAS Token
-            const tableServiceUrl = `https://${accountName}.table.core.windows.net`;
-            const client = new TableClient(tableServiceUrl, tableName, new AzureSASCredential(sasToken));
+            // Usa a mesma connection string configurada no Azure para as demais funções
+            const connectionString = process.env.AZURE_STORAGE_CONNECTION_STRING || process.env.AzureWebJobsStorage;
+            if (!connectionString) {
+                return { status: 500, json: { error: "Configuração ausente: AZURE_STORAGE_CONNECTION_STRING não definida no ambiente." } };
+            }
+            const client = TableClient.fromConnectionString(connectionString, tableName);
             
             await client.createTableIfNotExists();
 
